@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Content Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    .prose-output h1 { font-size: 1.4rem; font-weight: 700; color: #000000; margin-top: 0.25rem; margin-bottom: 0.75rem; line-height: 1.25; letter-spacing: -0.02em; }
+    .prose-output h2 { font-size: 1.125rem; font-weight: 600; color: #000000; margin-top: 1.35rem; margin-bottom: 0.5rem; line-height: 1.35; letter-spacing: -0.01em; }
+    .prose-output h3 { font-size: 1rem; font-weight: 600; color: #171717; margin-top: 1rem; margin-bottom: 0.375rem; }
+    .prose-output p { margin-bottom: 0.875rem; color: #171717; line-height: 1.7; font-size: 0.9375rem; }
+    .prose-output ul { list-style-type: disc; padding-left: 1.35rem; margin-bottom: 0.875rem; color: #171717; }
+    .prose-output ol { list-style-type: decimal; padding-left: 1.35rem; margin-bottom: 0.875rem; color: #171717; }
+    .prose-output li { margin-bottom: 0.4rem; line-height: 1.65; font-size: 0.9375rem; }
+    .prose-output strong { font-weight: 600; color: #000000; }
+    .prose-output em { font-style: italic; color: #525252; }
+    .prose-output blockquote { border-left: 2px solid #000000; padding-left: 1rem; color: #525252; margin: 0.875rem 0; font-style: italic; }
+  </style>
+</head>
+<body class="bg-[#FFFFFF] text-[#171717] font-sans antialiased min-h-screen py-8 px-4 sm:px-6 lg:px-8">
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-[#000000] text-[#FFFFFF] text-xs font-medium border border-[#171717] shadow-lg transition-all duration-200"></div>
+
+  <div class="max-w-6xl mx-auto space-y-6">
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-[#E5E5E5]">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-[#000000] text-[#FFFFFF] flex items-center justify-center shrink-0">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#000000]">AI Content Generator</h1>
+          <p class="text-xs sm:text-sm text-[#737373]">Editorial blogs, captions, and summaries in monochrome precision</p>
+        </div>
+      </div>
+      <nav aria-label="Content Mode" class="inline-flex p-1 rounded-lg bg-[#F5F5F5] border border-[#E5E5E5] self-start sm:self-auto">
+        <button
+          type="button"
+          data-mode="blog"
+          onclick="switchMode('blog')"
+          class="mode-tab px-4 py-2 rounded-md text-xs sm:text-sm font-medium transition-all"
+        >
+          Blog Post
+        </button>
+        <button
+          type="button"
+          data-mode="caption"
+          onclick="switchMode('caption')"
+          class="mode-tab px-4 py-2 rounded-md text-xs sm:text-sm font-medium transition-all"
+        >
+          Social Caption
+        </button>
+        <button
+          type="button"
+          data-mode="summary"
+          onclick="switchMode('summary')"
+          class="mode-tab px-4 py-2 rounded-md text-xs sm:text-sm font-medium transition-all"
+        >
+          Summary
+        </button>
+      </nav>
+    </header>
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-5 bg-[#FFFFFF] rounded-xl border border-[#E5E5E5] p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-[#E5E5E5] pb-3.5">
+          <h2 id="input-panel-title" class="text-sm font-semibold text-[#000000] tracking-tight">Blog Post Details</h2>
+          <span id="mode-badge" class="px-2.5 py-0.5 rounded-full bg-[#F5F5F5] text-[#000000] text-[11px] font-semibold border border-[#E5E5E5]">Blog</span>
+        </div>
+        <div id="fields-blog" class="mode-fields space-y-4">
+          <div class="space-y-1.5">
+            <label for="blog-topic" class="block text-xs font-medium text-[#171717]">Topic or Title <span class="text-[#000000]">*</span></label>
+            <input
+              id="blog-topic"
+              type="text"
+              placeholder="e.g., 5 Habits for Productive Remote Work"
+              class="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#000000] placeholder:text-[#737373] focus:outline-none focus:ring-1 focus:ring-[#000000] focus:border-[#000000] transition"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="blog-audience" class="block text-xs font-medium text-[#171717]">Target Audience <span class="text-[#737373] font-normal">(optional)</span></label>
+            <input
+              id="blog-audience"
+              type="text"
+              placeholder="e.g., Indie founders, product designers, engineers"
+              class="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#000000] placeholder:text-[#737373] focus:outline-none focus:ring-1 focus:ring-[#000000] focus:border-[#000000] transition"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label for="blog-tone" class="block text-xs font-medium text-[#171717]">Tone</label>
+              <select
+                id="blog-tone"
+                class="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#000000] focus:outline-none focus:ring-1 focus:ring-[#000000] focus:border-[#000000] transition"
+              >
+                <option value="Professional">Professional</option>
+                <option value="Editorial" selected>Editorial</option>
+                <option value="Casual">Casual</option>
+                <option value="Persuasive">Persuasive</option>
+                <option value="Minimalist">Minimalist</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="blog-length" class="block text-xs font-medium text-[#171717]">Length</label>
+              <select
+                id="blog-length"
+                class="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#000000] focus:outline-none focus:ring-1 focus:ring-[#000000] focus:border-[#000000] transition"
+              >
+                <option value="Short">Short (~250 words)</option>
+                <option value="Medium" selected>Medium (~500 words)</option>
+                <option value="Long">Long (~850 words)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="fields-caption" class="mode-fields hidden space-y-4">
+          <div class="space-y-1.5">
+            <label for="caption-topic" class="block text-xs font-medium text-[#171717]">Topic / Post Idea <span class="text-[#000000]">*</span></label>
+            <textarea
+              id="caption-topic"
+              rows="4"
+              placeholder="e.g., Launching our new minimalist workspace collection designed for focused teams..."
+              class="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#000000] placeholder:text-[#737373] focus:outline-none focus:ring-1 focus:ring-[#000000] focus:border-[#000000] transition resize-y"
+            ></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label for="caption-platform" class="block text-xs font-medium text-[#171717]">Platform</label>
+              <select
+                id="caption-platform"
+                class="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#000000] focus:outline-none focus:ring-1 focus:ring-[#000000] focus:border-[#000000] transition"
+              >
+                <option value="Instagram">Instagram</option>
+                <option value="LinkedIn">LinkedIn</option>
+                <option value="X / Twitter">X / Twitter</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="caption-tone" class="block text-xs font-medium text-[#171717]">Tone</label>
+              <select
+                id="caption-tone"
+                class="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#000000] focus:outline-none focus:ring-1 focus:ring-[#000000] focus:border-[#000000] transition"
+              >
+                <option value="Professional">Professional</option>
+                <option value="Casual">Casual</option>
+                <option value="Bold" selected>Bold</option>
+                <option value="Persuasive">Persuasive</option>
+                <option value="Witty">Witty</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-6 pt-1">
+            <label class="inline-flex items-center gap-2.5 text-sm text-[#171717] cursor-pointer select-none">
+              <input id="caption-hashtags" type="checkbox" checked class="w-4 h-4 rounded border-[#525252] accent-[#000000] focus:ring-[#000000]" />
+              Include hashtags
+            </label>
+          </div>
+        </div>
+        <div id="fields-summary" class="mode-fields hidden space-y-4">
+          <div class="space-y-1.5">
+            <label for="summary-text" class="block text-xs font-medium text-[#171717]">Source Text <span class="text-[#000000]">*</span></label>
+            <textarea
+              id="summary-text"
+              rows="6"
+              placeholder="Paste an article, meeting notes, or long paragraph here..."
+              class="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#000000] placeholder:text-[#737373] focus:outline-none focus:ring-1 focus:ring-[#000000] focus:border-[#000000] transition resize-y"
+            ></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label for="summary-format" class="block text-xs font-medium text-[#171717]">Format</label>
+              <select
+                id="summary-format"
+                class="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#000000] focus:outline-none focus:ring-1 focus:ring-[#000000] focus:border-[#000000] transition"
+              >
+                <option value="Bullet Points">Bullet Points</option>
+                <option value="Short Paragraph">Short Paragraph</option>
+                <option value="Key Takeaways">Key Takeaways</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="summary-length" class="block text-xs font-medium text-[#171717]">Length</label>
+              <select
+                id="summary-length"
+                class="w-full rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] px-3 py-2.5 text-sm text-[#000000] focus:outline-none focus:ring-1 focus:ring-[#000000] focus:border-[#000000] transition"
+              >
+                <option value="Brief">Brief</option>
+                <option value="Standard" selected>Standard</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <button
+          id="generate-btn"
+          type="button"
+          onclick="generateContent()"
+          class="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-lg bg-[#000000] hover:bg-[#171717] active:bg-[#525252] text-[#FFFFFF] text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <svg id="generate-spinner" class="hidden w-4 h-4 animate-spin text-[#FFFFFF]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          <i id="generate-icon" data-lucide="arrow-up-right" class="w-4 h-4"></i>
+          <span id="generate-btn-text">Generate Content</span>
+        </button>
+      </section>
+
+      <!-- 6. Output Panel -->
+      <section class="lg:col-span-7 bg-[#FFFFFF] rounded-xl border border-[#E5E5E5] flex flex-col min-h-[440px]">
+        <!-- Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-b border-[#E5E5E5]">
+          <div class="flex items-center gap-3">
+            <h2 class="text-sm font-semibold text-[#000000] tracking-tight">Output</h2>
+            <span id="word-char-count" class="text-[11px] font-medium text-[#737373]">0 words &middot; 0 chars</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              id="copy-btn"
+              type="button"
+              onclick="copyOutput()"
+              disabled
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E5E5E5] bg-[#FFFFFF] hover:bg-[#F5F5F5] hover:border-[#171717] text-xs font-medium text-[#000000] transition disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span id="copy-btn-text">Copy</span>
+            </button>
+            <button
+              id="regen-btn"
+              type="button"
+              onclick="generateContent()"
+              disabled
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E5E5E5] bg-[#FFFFFF] hover:bg-[#F5F5F5] hover:border-[#171717] text-xs font-medium text-[#000000] transition disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              Regenerate
+            </button>
+            <button
+              id="clear-btn"
+              type="button"
+              onclick="clearOutput()"
+              disabled
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E5E5E5] bg-[#FFFFFF] hover:bg-[#F5F5F5] hover:border-[#000000] text-xs font-medium text-[#525252] hover:text-[#000000] transition disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              Clear
+            </button>
+          </div>
+        </div>
+        <div class="p-6 flex-1 flex flex-col">
+          <div id="fallback-banner" class="hidden mb-4 px-3.5 py-2.5 rounded-lg bg-[#F5F5F5] border border-[#171717] text-[#171717] text-xs leading-relaxed">
+            <strong>
+          <div id="output-empty" class="flex-1 flex flex-col items-center justify-center text-center py-16 px-4">
+            <div class="w-12 h-12 rounded-lg bg-[#F5F5F5] border border-[#E5E5E5] text-[#525252] flex items-center justify-center mb-3.5">
+              <i data-lucide="file-text" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-semibold text-[#000000]">No content generated yet</p>
+            <p class="text-xs text-[#737373] mt-1 max-w-xs">Select a mode, enter your details on the left, and click <strong class="text-[#000000]">Generate Content</strong>.</p>
+          </div>
+          <div id="output-content" class="prose-output hidden"></div>
+        </div>
+      </section>
+    </main>
+    <section class="bg-[#FFFFFF] rounded-xl border border-[#E5E5E5] overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5">
+        <button
+          type="button"
+          onclick="toggleHistory()"
+          class="flex items-center gap-2 text-sm font-semibold text-[#000000] focus:outline-none"
+        >
+          <i id="history-chevron" data-lucide="chevron-down" class="w-4 h-4 text-[#525252] transition-transform"></i>
+          Recent History
+          <span id="history-count" class="px-2 py-0.5 rounded-full bg-[#F5F5F5] border border-[#E5E5E5] text-[#000000] text-[11px] font-medium">0</span>
+        </button>
+        <button
+          id="clear-history-btn"
+          type="button"
+          onclick="clearHistory()"
+          class="hidden text-xs font-medium text-[#737373] hover:text-[#000000] transition"
+        >
+          Clear history
+        </button>
+      </div>
+      <div id="history-panel" class="hidden border-t border-[#E5E5E5] px-5 py-3.5 bg-[#F5F5F5]/50">
+        <div id="history-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const apiKey = "";
+    const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+    const HISTORY_KEY = "ai_content_generator_history_v1";
+    const MAX_HISTORY = 5;
+
+    let currentMode = "blog";
+    let currentRawOutput = "";
+    let historyOpen = false;
+
+    const MODE_META = {
+      blog: { title: "Blog Post Details", badge: "Blog" },
+      caption: { title: "Social Caption Details", badge: "Caption" },
+      summary: { title: "Summary Details", badge: "Summary" }
+    };
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.remove("hidden");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add("hidden"), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+    function renderMarkdown(md) {
+      const lines = md.replace(/\r\n/g, "\n").split("\n");
+      let html = "";
+      let inUl = false;
+      let inOl = false;
+
+      const closeLists = () => {
+        if (inUl) { html += "</ul>"; inUl = false; }
+        if (inOl) { html += "</ol>"; inOl = false; }
+      };
+
+      const inline = (text) =>
+        escapeHtml(text)
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/\*(.+?)\*/g, "<em>$1</em>");
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+          closeLists();
+          continue;
+        }
+        if (line.startsWith("### ")) {
+          closeLists();
+          html += `<h3>${inline(line.slice(4))}</h3>`;
+        } else if (line.startsWith("## ")) {
+          closeLists();
+          html += `<h2>${inline(line.slice(3))}</h2>`;
+        } else if (line.startsWith("# ")) {
+          closeLists();
+          html += `<h1>${inline(line.slice(2))}</h1>`;
+        } else if (line.startsWith("> ")) {
+          closeLists();
+          html += `<blockquote>${inline(line.slice(2))}</blockquote>`;
+        } else if (/^[-*•]\s+/.test(line)) {
+          if (inOl) { html += "</ol>"; inOl = false; }
+          if (!inUl) { html += "<ul>"; inUl = true; }
+          html += `<li>${inline(line.replace(/^[-*•]\s+/, ""))}</li>`;
+        } else if (/^\d+\.\s+/.test(line)) {
+          if (inUl) { html += "</ul>"; inUl = false; }
+          if (!inOl) { html += "<ol>"; inOl = true; }
+          html += `<li>${inline(line.replace(/^\d+\.\s+/, ""))}</li>`;
+        } else {
+          closeLists();
+          html += `<p>${inline(line)}</p>`;
+        }
+      }
+      closeLists();
+      return html;
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll(".mode-tab").forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.className = active
+          ? "mode-tab px-4 py-2 rounded-md text-xs sm:text-sm font-semibold bg-[#000000] text-[#FFFFFF] transition-all"
+          : "mode-tab px-4 py-2 rounded-md text-xs sm:text-sm font-medium text-[#525252] hover:text-[#000000] hover:bg-[#E5E5E5]/60 transition-all";
+      });
+
+      document.querySelectorAll(".mode-fields").forEach(el => el.classList.add("hidden"));
+      document.getElementById(`fields-${mode}`).classList.remove("hidden");
+
+      document.getElementById("input-panel-title").textContent = MODE_META[mode].title;
+      document.getElementById("mode-badge").textContent = MODE_META[mode].badge;
+    }
+
+    function buildPrompt() {
+      if (currentMode === "blog") {
+        const topic = document.getElementById("blog-topic").value.trim();
+        const audience = document.getElementById("blog-audience").value.trim();
+        const tone = document.getElementById("blog-tone").value;
+        const length = document.getElementById("blog-length").value;
+        if (!topic) return { error: "Please enter a blog topic or title." };
+
+        const wordTarget = length === "Short" ? "200–300" : length === "Medium" ? "450–550" : "800–950";
+        return {
+          label: topic,
+          prompt: `Write a well-structured, crisp editorial blog post in clean Markdown.
+Topic/Title: ${topic}
+${audience ? `Target Audience: ${audience}` : ""}
+Tone: ${tone}
+Target Length: ${wordTarget} words
+Use a clear H1 title, concise readable paragraphs, H2 subheadings, and bullet points where helpful.`
+        };
+      }
+
+      if (currentMode === "caption") {
+        const topic = document.getElementById("caption-topic").value.trim();
+        const platform = document.getElementById("caption-platform").value;
+        const tone = document.getElementById("caption-tone").value;
+        const hashtags = document.getElementById("caption-hashtags").checked;
+        if (!topic) return { error: "Please describe your post idea." };
+
+        return {
+          label: topic.length > 48 ? topic.slice(0, 48) + "…" : topic,
+          prompt: `Write a sharp, high-contrast social media caption for ${platform}.
+Post idea: ${topic}
+Tone: ${tone}
+Hashtags: ${hashtags ? "Include 3–5 concise, relevant hashtags at the end." : "Do NOT include hashtags."}
+Return only the ready-to-post caption.`
+        };
+      }
+
+      const text = document.getElementById("summary-text").value.trim();
+      const format = document.getElementById("summary-format").value;
+      const length = document.getElementById("summary-length").value;
+      if (!text) return { error: "Please paste source text to summarize." };
+
+      return {
+        label: text.length > 48 ? text.slice(0, 48) + "…" : text,
+        prompt: `Summarize the following text clearly and accurately.
+Format: ${format}
+Length: ${length}
+Use clean Markdown formatting (${format === "Bullet Points" ? "bullet points" : format === "Key Takeaways" ? "a brief heading followed by numbered or bulleted takeaways" : "a cohesive paragraph"}).
+
+Source text:
+${text}`
+      };
+    }
+    async function callGemini(prompt) {
+      const delays = [1000, 2000, 4000];
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }]
+      };
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const res = await fetch(GEMINI_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error("Empty model output");
+          return text;
+        } catch (err) {
+          if (attempt === delays.length) throw err;
+          await new Promise(r => setTimeout(r, delays[attempt]));
+        }
+      }
+    }
+    function buildFallback(mode, label) {
+      if (mode === "blog") {
+        const tone = document.getElementById("blog-tone").value;
+        const audience = document.getElementById("blog-audience").value.trim();
+        return `# ${label}
+
+*Draft prepared in a ${tone.toLowerCase()} tone${audience ? ` for ${audience}` : ""}.*
+
+## Overview
+${label} calls for clarity, restraint, and deliberate execution. Focusing on the essentials eliminates friction and produces stronger outcomes.
+
+## Core Principles
+- Define a single, unambiguous objective before starting.
+- Prioritize high-leverage actions over busywork.
+- Iterate systematically using clear feedback loops.
+
+## Conclusion
+With disciplined focus, **${label}** becomes a repeatable advantage rather than a one-time effort.`;
+      }
+
+      if (mode === "caption") {
+        const platform = document.getElementById("caption-platform").value;
+        const hashtags = document.getElementById("caption-hashtags").checked;
+        const tags = hashtags ? "\n\n#Design #Minimalism #Focus #Launch" : "";
+        return `Built for clarity on ${platform}.\n\n${document.getElementById("caption-topic").value.trim()}${tags}`;
+      }
+
+      const source = document.getElementById("summary-text").value.trim();
+      const snippet = source.length > 180 ? source.slice(0, 180).trim() + "…" : source;
+      return `## Summary Draft\n- **Core idea:** ${snippet}\n- **Next step:** Review the primary claims above and verify key details against the full source text.`;
+    }
+
+    function updateCounts(text) {
+      const trimmed = text.trim();
+      const words = trimmed ? trimmed.split(/\s+/).length : 0;
+      const chars = text.length;
+      document.getElementById("word-char-count").textContent = `${words} word${words === 1 ? "" : "s"} · ${chars} char${chars === 1 ? "" : "s"}`;
+    }
+
+    function setOutput(rawText, isFallback = false) {
+      currentRawOutput = rawText;
+      const emptyEl = document.getElementById("output-empty");
+      const contentEl = document.getElementById("output-content");
+      const fallbackBanner = document.getElementById("fallback-banner");
+
+      fallbackBanner.classList.toggle("hidden", !isFallback);
+
+      if (!rawText) {
+        emptyEl.classList.remove("hidden");
+        contentEl.classList.add("hidden");
+        contentEl.innerHTML = "";
+        updateCounts("");
+        setActionButtonsEnabled(false);
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      contentEl.classList.remove("hidden");
+      contentEl.innerHTML = renderMarkdown(rawText);
+      updateCounts(rawText);
+      setActionButtonsEnabled(true);
+    }
+
+    function setActionButtonsEnabled(enabled) {
+      document.getElementById("copy-btn").disabled = !enabled;
+      document.getElementById("regen-btn").disabled = !enabled;
+      document.getElementById("clear-btn").disabled = !enabled;
+    }
+
+    async function generateContent() {
+      const built = buildPrompt();
+      if (built.error) {
+        showToast(built.error);
+        return;
+      }
+
+      const btn = document.getElementById("generate-btn");
+      const btnText = document.getElementById("generate-btn-text");
+      const spinner = document.getElementById("generate-spinner");
+      const icon = document.getElementById("generate-icon");
+
+      btn.disabled = true;
+      spinner.classList.remove("hidden");
+      if (icon) icon.classList.add("hidden");
+      btnText.textContent = "Generating...";
+
+      try {
+        const result = await callGemini(built.prompt);
+        setOutput(result, false);
+        saveToHistory({ mode: currentMode, label: built.label, content: result, ts: Date.now() });
+        showToast("Content generated with Gemini AI.");
+      } catch (err) {
+        const fallback = buildFallback(currentMode, built.label);
+        setOutput(fallback, true);
+        saveToHistory({ mode: currentMode, label: built.label, content: fallback, ts: Date.now() });
+        showToast("Gemini API unavailable — showed local draft.");
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add("hidden");
+        if (icon) icon.classList.remove("hidden");
+        btnText.textContent = "Generate Content";
+      }
+    }
+
+    function copyOutput() {
+      if (!currentRawOutput) return;
+      const textarea = document.createElement("textarea");
+      textarea.value = currentRawOutput;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        const copyText = document.getElementById("copy-btn-text");
+        copyText.textContent = "Copied!";
+        setTimeout(() => { copyText.textContent = "Copy"; }, 1800);
+        showToast("Copied to clipboard.");
+      } catch {
+        showToast("Could not copy text.");
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    function clearOutput() {
+      setOutput("", false);
+    }
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveToHistory(item) {
+      const list = loadHistory();
+      list.unshift(item);
+      const trimmed = list.slice(0, MAX_HISTORY);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+      } catch {}
+      renderHistory();
+    }
+
+    function restoreHistoryItem(index) {
+      const list = loadHistory();
+      const item = list[index];
+      if (!item) return;
+      switchMode(item.mode);
+      setOutput(item.content, false);
+      showToast("Restored from history.");
+    }
+
+    function clearHistory() {
+      try { localStorage.removeItem(HISTORY_KEY); } catch {}
+      renderHistory();
+      showToast("History cleared.");
+    }
+
+    function toggleHistory() {
+      historyOpen = !historyOpen;
+      document.getElementById("history-panel").classList.toggle("hidden", !historyOpen);
+      document.getElementById("history-chevron").classList.toggle("rotate-180", historyOpen);
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      document.getElementById("history-count").textContent = String(list.length);
+      document.getElementById("clear-history-btn").classList.toggle("hidden", list.length === 0);
+
+      const container = document.getElementById("history-list");
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-xs text-[#737373] col-span-full py-2">No recent items yet. Generated content will be saved here automatically.</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => {
+        const badge = MODE_META[item.mode]?.badge || "Content";
+        const time = new Date(item.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        return `
+          <button
+            type="button"
+            onclick="restoreHistoryItem(${idx})"
+            class="text-left p-3 rounded-lg border border-[#E5E5E5] bg-[#FFFFFF] hover:border-[#000000] transition space-y-1.5"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-[#F5F5F5] border border-[#E5E5E5] text-[10px] font-semibold text-[#000000]">${escapeHtml(badge)}</span>
+              <span class="text-[10px] text-[#737373]">${escapeHtml(time)}</span>
+            </div>
+            <p class="text-xs font-medium text-[#171717] truncate">${escapeHtml(item.label)}</p>
+          </button>
+        `;
+      }).join("");
+    }
+    switchMode("blog");
+    renderHistory();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
